@@ -64,6 +64,8 @@ h2{font-size:clamp(1.4rem,4.5vw,2.1rem)}
 #sell>.box{margin:14px 0}.big{font:800 2rem Unbounded,sans-serif;color:var(--acc)}.sum{border-top:1px solid var(--acc);border-bottom:1px solid var(--acc);padding:8px 0;margin-bottom:10px}
 .check input{width:auto;margin-right:8px}.hp{position:absolute;left:-9999px}#providers button{display:block;width:100%;margin:8px 0}header button{padding:8px 12px}
 #filters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#filters button{padding:7px 13px;font-size:.9rem}
+.thumb{width:120px;height:120px;object-fit:cover;border-radius:12px;border:1px solid var(--acc);display:block;margin-bottom:10px}.badge{display:inline-block;border-radius:20px;padding:3px 12px;font-weight:600;color:#fff;background:#1d7a3e}.badge.out{background:#c81e2c}#pout .box{margin:14px 0}
+.avatar{width:96px;height:96px;border-radius:50%;border:2px dashed var(--acc);display:grid;place-items:center;font-size:2.4rem;color:var(--acc);overflow:hidden;cursor:pointer;margin:auto}.avatar img{width:100%;height:100%;object-fit:cover}.thumbs{display:flex;flex-wrap:wrap;gap:8px}.thumbs .thumb{width:72px;height:72px}#mine{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 </style>
 <meta name="google-site-verification" content="QA70cU1v3vQY0eXnR_OQN87sXqu_18Gpafk3RtzhCYM" />
 <link rel="manifest" href="/manifest.webmanifest">
@@ -91,6 +93,16 @@ h2{font-size:clamp(1.4rem,4.5vw,2.1rem)}
 <div class="box"><h3>Pay DBP™ directly</h3><div id="accounts"></div></div>
 <form class="box" id="proof"><h3>Submit payment proof</h3><label>Your reseller @username<input name="Username" required pattern="@?[A-Za-z0-9_.]{3,30}"></label><label>Sender name<input name="Sender" required></label><label>Paid by<select name="Method"><option>Payoneer</option><option>Easypaisa</option><option>Bank account</option></select></label>
 <div id="sum" class="sum"></div><label>Transaction ID<input name="TID" required></label><label>Amount sent and currency<input name="Sent" required></label><label>Screenshot / reference note<input name="Note"></label><p class="mute">Attach the screenshot in the WhatsApp chat.</p><label class="check"><input type="checkbox" required> I checked the breakdown and account details</label><button class="go">Confirm payment proof</button><div id="proofout" role="status"></div></form>
+<form class="box" id="paid"><h3>My reseller shop</h3><p class="mute">For resellers whose monthly fee DBP™ has confirmed.</p><label>Your reseller @username<input id="paidname" required maxlength="31"></label><button class="go">Open my shop</button><p id="paidmsg" role="status"></p></form>
+<div id="shopwrap" hidden><div class="box"><label class="avatar" aria-label="Add profile picture"><span id="avplus">+</span><img id="avimg" alt="Your profile picture" hidden><input id="avfile" type="file" accept="image/*" hidden></label><h3 id="shopname"></h3><p class="mute">Saved on this device only. Customers see a product after DBP™ approves and publishes it.</p><div id="mine" class="grid"></div></div>
+<form class="box" id="post"><h3>Add Product</h3>
+<label>Product photos (1 to 10, select several)<input id="pimg" type="file" accept="image/*" multiple required></label><div id="pthumbs" class="thumbs"></div>
+<label>Product name<input name="name" required maxlength="80"></label><label>Price (Rs)<input name="price" type="number" min="1" max="10000000" required></label>
+<label>Discount % (0–100)<input name="off" type="number" min="0" max="100" value="0" required></label><p id="pfinal" class="sum" aria-live="polite"></p>
+<label>Description (notes, size, fabric, condition)<textarea name="desc" rows="4" required maxlength="800"></textarea></label>
+<label>Stock<input name="stock" type="number" min="0" max="100000" value="1" required></label><p id="pstock"></p>
+<label>Reseller @username<input name="user" required pattern="@?[A-Za-z0-9_.]{3,30}"></label>
+<p class="mute">Shipment and delivery fees depend on the courier / reseller.</p><button class="go">Submit Product</button><div id="pout" role="status"></div></form></div>
 </div>
 <form class="box" id="apply"><h3>Apply</h3><label>Username wanted<input name="Username" required pattern="@?[A-Za-z0-9_.]{3,30}"></label><label>Full name<input name="Name" required></label><label>Phone<input name="Phone" type="tel" required></label><label>City<input name="City" required></label><label>Social media or store link<input name="Link"></label><label>How do you plan to sell?<textarea name="Plan" required></textarea></label><button class="go">Submit application</button><div id="applied" role="status"></div></form></section>
 
@@ -146,6 +158,7 @@ const SHEET_CSV_URL = "";
 // EDIT THESE
 const OWNER_WHATSAPP="923263590625"; // your number: country code, no + or spaces
 // ===== CHAPTER 7 SETTINGS =====
+const PAID_RESELLERS=[]; // after a reseller pays, add their username: ["sam_1","ali.shop"]
 const DISCOUNT_PERCENT=5; // universal discount on products. 0 turns it off
 const SHIPMENT_FEE=0;     // rupees, added to each Pakistan order
 const ACCOUNTS={"Payoneer":"","Easypaisa":"","Bank account":""}; // type your details between the quotes
@@ -309,6 +322,41 @@ access();
 document.querySelectorAll("form").forEach(f=>{if(!f.hasAttribute("data-netlify"))f.insertAdjacentHTML("beforeend",'<input class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">')});
 document.addEventListener("submit",e=>{const h=e.target.querySelector(".hp");if(h&&h.value){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.querySelectorAll("input:not([maxlength]),textarea").forEach(i=>i.maxLength=300);
+// ===== Chapter 8: Post a Product (nothing is uploaded; the reseller sends it for approval) =====
+const pf=$("post").elements;
+const num=(k,max)=>Math.min(max,Math.max(0,Number(pf[k].value)||0));
+const badge=n=>`<span class="badge${n?"":" out"}">${n?"In Stock":"Out of Stock"}</span>`;
+const finalPrice=()=>Math.round(num("price",1e7)*(100-num("off",100))/100);
+function live(){$("pfinal").textContent="Final price: "+rs(finalPrice());$("pstock").innerHTML=badge(num("stock",1e5));$("pout").innerHTML=""}
+$("post").oninput=live;live();
+// Only usernames listed in PAID_RESELLERS (top of script) can open a shop
+let photos=[], me="", shop;
+const MAX_PHOTOS=10;
+const shrink=(f,max)=>new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const i=new Image();i.onerror=no;i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.75))};i.src=r.result};r.readAsDataURL(f)});
+const keep=()=>{try{localStorage.setItem("shop_"+me,JSON.stringify(shop));return true}catch(e){return false}};
+function card(it){const d=document.createElement("div");d.className="box";
+d.innerHTML=`<div class="pic"><img src="${esc(it.images[0])}" alt="${esc(it.name)}"></div><h3>${esc(it.name)}</h3><p class="mute" style="white-space:pre-line">${esc(it.desc)}</p><p>${it.off?`<s>${rs(it.price)}</s> `:""}<b>${rs(it.final)}</b></p>${badge(it.stock)}`;
+gallery(d.querySelector(".pic"),it);return d}
+function mine(){$("shopname").textContent="@"+me;$("avimg").hidden=!shop.avatar;$("avplus").hidden=!!shop.avatar;if(shop.avatar)$("avimg").src=shop.avatar;
+$("mine").innerHTML="";shop.items.forEach((it,n)=>{const d=card(it),x=document.createElement("button");x.type="button";x.textContent="Remove";x.onclick=()=>{shop.items.splice(n,1);keep();mine()};d.append(x);$("mine").append(d)})}
+$("paid").onsubmit=e=>{e.preventDefault();const u=$("paidname").value.trim().replace(/^@/,"").toLowerCase();
+if(!PAID_RESELLERS.map(x=>x.toLowerCase()).includes(u)){$("shopwrap").hidden=true;$("paidmsg").textContent="Not active yet. Send your payment proof above; DBP™ activates you after the money arrives.";return}
+me=u;shop=load("shop_"+u,{avatar:"",items:[]});pf.user.value=u;pf.user.readOnly=true;$("paidmsg").textContent="";$("shopwrap").hidden=false;mine()};
+$("avfile").onchange=async()=>{const f=$("avfile").files[0];if(!f)return;try{shop.avatar=await shrink(f,240);keep();mine()}catch(e){}};
+$("pimg").onchange=async()=>{const files=[...$("pimg").files];photos=[];$("pthumbs").innerHTML="";$("pout").innerHTML="";
+try{photos=await Promise.all(files.slice(0,MAX_PHOTOS).map(f=>shrink(f,600)))}catch(e){$("pout").textContent="One photo could not be read.";return}
+$("pthumbs").innerHTML=photos.map((p,n)=>`<img class="thumb" src="${esc(p)}" alt="Photo ${n+1}">`).join("");
+if(files.length>MAX_PHOTOS)$("pout").textContent="Only the first "+MAX_PHOTOS+" photos were kept."};
+$("post").onsubmit=e=>{e.preventDefault();
+if(!me||!photos.length){$("pout").textContent="Choose at least one product photo.";return}
+const name=pf.name.value.trim(),desc=pf.desc.value.trim(),who="@"+pf.user.value.trim().replace(/^@/,""),price=num("price",1e7),off=num("off",100),stock=num("stock",1e5);
+const text=["DBP product for approval","Reseller: "+who,"Product: "+name,"Price: Rs "+price,"Discount: "+off+"%","Final price: Rs "+finalPrice(),"Stock: "+stock+(stock?" (In Stock)":" (Out of Stock)"),"Description: "+desc,"Shipment/delivery fees: depend on courier / reseller","Photos: "+photos.length+" (attached in this chat)"].join("\n");
+const item={name,desc,price,off,stock,final:finalPrice(),images:photos};
+shop.items.unshift(item);const saved=keep();mine();
+$("pout").innerHTML=`<p><b>Preview: not published yet.</b>${saved?"":" This device is full, so it was not saved."}</p><div id="pview"></div><p><b>Attach all ${photos.length} photos in WhatsApp</b> so DBP™ can verify and publish it.</p>${viaWA(text).replace("Send on WhatsApp","Send via WhatsApp for Approval")} <button type="button" id="pcopy">Copy Listing</button><p id="pmsg"></p>`;
+$("pview").append(card(item));
+$("pcopy").onclick=async()=>{try{await navigator.clipboard.writeText(text);$("pmsg").textContent="Listing copied."}catch(x){$("pmsg").textContent="Could not copy. Use the WhatsApp button."}};
+};
 start();
 </script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(console.warn);</script>
 </body></html>
