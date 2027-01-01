@@ -86,11 +86,13 @@ h2{font-size:clamp(1.4rem,4.5vw,2.1rem)}
 <div class="box"><h3>Wholesale</h3><p>Buy 10 or more items at <b>20% off</b> and set your own selling price.</p></div>
 <div class="box"><h3>What you get</h3><p>Product photos, price list and help with customer questions.</p></div></div>
 <ol class="steps"><li>Apply with the form below.</li><li>We review it and contact you by phone.</li><li>You get your price list and reseller code.</li><li>Share products and send us your orders.</li></ol>
-<div class="box"><h3>Monthly membership (required)</h3><label>Region<select id="plan"></select></label><p class="big" id="fee"></p><p class="mute"><b>Verified Reseller</b> badge: application approved, ID checked and current month paid. Only DBP™ grants it.</p></div>
+<div class="box" id="locked"><h3>Members only</h3><p>Sign in to see the reseller monthly fee and payment details, and to search resellers.</p><button type="button" class="go" id="unlock">Sign in or sign up</button></div>
+<div id="members" hidden><div class="box"><h3>Monthly membership (required)</h3><label>Region<select id="plan"></select></label><p class="big" id="fee"></p><p class="mute"><b>Verified Reseller</b> badge: application approved, ID checked and current month paid. Only DBP™ grants it.</p></div>
 <div class="box"><h3>Pay DBP™ directly</h3><div id="accounts"></div></div>
 <form class="box" id="proof"><h3>Submit payment proof</h3><label>Your reseller @username<input name="Username" required pattern="@?[A-Za-z0-9_.]{3,30}"></label><label>Sender name<input name="Sender" required></label><label>Paid by<select name="Method"><option>Bank account</option><option>Easypaisa</option><option>JazzCash</option><option>International transfer</option></select></label>
 <label>Shipment fees (Rs)<input name="ship" type="number" min="0" value="0"></label><label>Delivery charges (Rs)<input name="deliv" type="number" min="0" value="0"></label><label>Membership months<input name="months" type="number" min="0" max="12" value="1"></label><label>Goods being paid for (Rs), discount applies<input name="goods" type="number" min="0" value="0"></label>
 <div id="sum" class="sum"></div><label>Transaction ID<input name="TID" required></label><label>Amount sent and currency<input name="Sent" required></label><label>Screenshot / reference note<input name="Note"></label><p class="mute">Attach the screenshot in the WhatsApp chat.</p><label class="check"><input type="checkbox" required> I checked the breakdown and account details</label><button class="go">Confirm payment proof</button><div id="proofout" role="status"></div></form>
+</div>
 <form class="box" id="apply"><h3>Apply</h3><label>Username wanted<input name="Username" required pattern="@?[A-Za-z0-9_.]{3,30}"></label><label>Full name<input name="Name" required></label><label>Phone<input name="Phone" type="tel" required></label><label>City<input name="City" required></label><label>Social media or store link<input name="Link"></label><label>How do you plan to sell?<textarea name="Plan" required></textarea></label><button class="go">Submit application</button><div id="applied" role="status"></div></form></section>
 
 <section id="track"><h2>Track your order</h2><form id="find" class="box"><label>Order ID or phone number<input id="q" required placeholder="Try DB-1001"></label><button class="go">Check status</button></form><div id="result" role="status"></div></section>
@@ -100,9 +102,9 @@ h2{font-size:clamp(1.4rem,4.5vw,2.1rem)}
 <div id="toast" popover="manual" role="status">Added to cart!</div>
 <dialog id="detail"></dialog>
 <dialog id="search"><div class="row"><h2>Find a reseller</h2><button id="sclose">Close</button></div><label>@username<input id="sq" maxlength="40" placeholder="@username"></label><label>Category<select id="scat"></select></label><label>Product<input id="sprod" maxlength="40"></label><div id="sres"></div></dialog>
-<dialog id="gate"><h2>Welcome to DBP™</h2><p class="mute">Sign in or sign up to continue. Demo sign-in: saved on this device only. Never type a social media password here.</p><div id="providers"></div>
+<dialog id="gate"><h2>Welcome to DBP™</h2><p class="mute">Sign in or sign up for the reseller members area. Demo sign-in: saved on this device only. Never type a social media password here.</p><div id="providers"></div>
 <form id="social" hidden><label><span id="slabel"></span><input id="handle" required maxlength="40"></label><button class="go">Continue</button></form>
-<form id="own" hidden><div class="row"><button type="button" id="m-up" aria-pressed="true">Sign up</button><button type="button" id="m-in" aria-pressed="false">Log in</button></div><label>Username<input id="u" required pattern="[A-Za-z0-9_.]{3,30}" autocomplete="username"></label><label id="cbox">Email or phone<input id="cinfo" required maxlength="80"></label><label>Password (8+ characters)<input id="pw" type="password" required minlength="8" autocomplete="off"></label><p class="mute">Demo: your password is not saved or checked. Don’t reuse a real one.</p><button class="go">Continue</button></form><p id="gmsg" role="alert"></p></dialog>
+<form id="own" hidden><div class="row"><button type="button" id="m-up" aria-pressed="true">Sign up</button><button type="button" id="m-in" aria-pressed="false">Log in</button></div><label>Username<input id="u" required pattern="[A-Za-z0-9_.]{3,30}" autocomplete="username"></label><label id="cbox">Email or phone<input id="cinfo" required maxlength="80"></label><label>Password (8+ characters)<input id="pw" type="password" required minlength="8" autocomplete="off"></label><p class="mute">Demo: your password is not saved or checked. Don’t reuse a real one.</p><button class="go">Continue</button></form><p id="gmsg" role="alert"></p><button type="button" id="gclose">Not now, keep browsing</button></dialog>
 <dialog id="intl"><h2>International inquiry</h2><p class="mute">Prepaid only (no COD). Shipping rates and courier availability (especially for perfumes and liquids) are confirmed on WhatsApp after you send your Country, City, Postal Code and exact items. Local customs and import duties are paid by the buyer on arrival.</p><form id="inq"><label>Name<input name="Name" required></label><label>Your WhatsApp number, with country code<input name="WhatsApp" type="tel" required></label><label>Country<input name="Country" required></label><label>City<input name="City" required></label><label>Postal Code<input name="Postal Code" required></label><label>Items and quantities<textarea name="Items" required></textarea></label><div class="row"><button class="go">Send inquiry</button><button type="button" id="copy">Copy details</button></div><p id="inqmsg" role="status"></p><button type="button" id="intlclose">Close</button></form></dialog>
 <dialog id="drawer"><div class="row"><h2>Your cart</h2><button id="close">Close</button></div><div id="items"></div>
 <div id="region"><button type="button" id="pk" aria-pressed="true">Pakistan</button> <button type="button" id="abroad" aria-pressed="false">International</button><p class="mute" id="pknote">Pakistan orders: Cash on Delivery (COD) available.</p><div id="intlnote" hidden><p class="mute">International orders: prepaid only (no COD). Shipping rates and courier availability (especially for perfumes and liquids) are confirmed on WhatsApp after you send your Country, City, Postal Code and exact items. Local customs and import duties are paid by the buyer on arrival.</p><button type="button" class="go intlbtn">International Shipping Inquiry</button></div></div>
@@ -151,8 +153,7 @@ const ACCOUNTS={"Bank name":"","Account title":"","IBAN / Account #":"","Easypai
 const PLANS=[["Pakistan","Rs. 3,000"],["United Kingdom","£15"],["United States","$15"],["Europe","€20"],["UAE","100 AED"]];
 // Resellers: copy a line to add one. verified:true only after you have checked them.
 const RESELLERS=[
- {username:"sample_scents",name:"Sample Scents",city:"Lahore",categories:["perfumes"],products:["Polar","Classic Oudh"],verified:false,sample:true},
- {username:"sample_wear",name:"Sample Wear",city:"Gujrat",categories:["clothes","hoodies"],products:["G wood"],verified:false,sample:true}
+ // {username:"their_name", name:"Shop name", city:"Lahore", categories:["perfumes"], products:["Polar"], verified:true},
 ];
 const CATS=[["","All"],["perfumes","Perfumes"],["clothes","Clothes"],...["Shoes","Outfits","Pants","Shampoos","Energy Drinks","Sodas","Sweaters","Hoodies","TVs","Computers","Consoles","Snacks","Sports","Others"].map(n=>[n.toLowerCase().replace(/ /g,""),n])];
 const USD_RATE=277; // rupees per 1 US dollar: update when the rate moves
@@ -287,12 +288,14 @@ $("proofout").innerHTML=`<p><b>Not confirmed yet.</b> Send it on WhatsApp. DBP�
 $("scat").innerHTML=CATS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
 function search(){const q=$("sq").value.trim().replace(/^@/,"").toLowerCase(),c=$("scat").value,p=$("sprod").value.trim().toLowerCase();
 const r=RESELLERS.filter(x=>x.username.toLowerCase().includes(q)&&(!c||x.categories.includes(c))&&(!p||x.products.some(y=>y.toLowerCase().includes(p))));
-$("sres").innerHTML=r.map(x=>`<div class="box"><b>@${esc(x.username)}</b> ${x.verified?"✔ Verified Reseller":"Not verified"}${x.sample?" (sample)":""}<br><small>${esc(x.name)}, ${esc(x.city)} · ${esc(x.products.join(", "))}</small></div>`).join("")||"<p>No reseller found. Do not pay anyone claiming to be one.</p>"}
-$("search").oninput=search;$("find-btn").onclick=()=>{search();$("search").showModal()};$("sclose").onclick=()=>$("search").close();
+$("sres").innerHTML=r.map(x=>`<div class="box"><b>@${esc(x.username)}</b> ${x.verified?"✔ Verified Reseller":"Not verified"}${x.sample?" (sample)":""}<br><small>${esc(x.name)}, ${esc(x.city)} · ${esc(x.products.join(", "))}</small></div>`).join("")||(RESELLERS.length?"<p>No reseller found.":"<p>No resellers are registered yet.")+" Do not pay anyone claiming to be one.</p>"}
+$("search").oninput=search;$("find-btn").onclick=function open(){const show=()=>{search();$("search").showModal()};user?show():ask(show)};$("sclose").onclick=()=>$("search").close();
 // ===== DEMO AUTH: replace signIn() with real OAuth / backend calls =====
 let user=load("user",null), provider="", signup=true;
-function signIn(p,name){user={provider:p,name};save("user",user);$("gate").close()}
-function guard(){if(!user&&!$("gate").open)$("gate").showModal()}
+let next=null;
+function access(){$("members").hidden=!user;$("locked").hidden=!!user;$("logout").textContent=user?"Log out":"Sign in"}
+function signIn(p,name){user={provider:p,name};save("user",user);access();$("gate").close();if(next)next();next=null}
+function ask(then){next=then||null;$("gate").showModal()}
 ["Instagram","TikTok","Google","Discord","Other (DBP account)"].forEach(p=>{const b=document.createElement("button");b.type="button";b.textContent="Continue with "+p;
 b.onclick=()=>{provider=p;const own=p.startsWith("Other");$("own").hidden=!own;$("social").hidden=own;$("slabel").textContent="Your "+p+(p==="Google"?" email":" username");$("gmsg").textContent=""};$("providers").append(b)});
 $("social").onsubmit=e=>{e.preventDefault();signIn(provider,$("handle").value.trim().slice(0,40))};
@@ -301,12 +304,14 @@ $("m-up").onclick=()=>mode(true);$("m-in").onclick=()=>mode(false);
 $("own").onsubmit=e=>{e.preventDefault();const n=$("u").value.toLowerCase(),all=load("accts",[]);
 if(!signup&&!all.includes(n)){$("gmsg").textContent="No account with that username on this device. Sign up first.";return}
 if(signup&&!all.includes(n))save("accts",[...all,n]);$("pw").value="";signIn("DBP",n)};
-$("gate").addEventListener("cancel",e=>e.preventDefault());$("gate").addEventListener("close",guard);
-$("logout").onclick=()=>{user=null;save("user",null);guard()};
+$("gclose").onclick=()=>$("gate").close();$("gate").addEventListener("close",()=>{if(!user)next=null});
+$("unlock").onclick=()=>ask();
+$("logout").onclick=()=>{if(!user)return ask();user=null;save("user",null);$("search").close();access()};
+access();
 // honeypot: bots fill the hidden field, people never see it
 document.querySelectorAll("form").forEach(f=>{if(!f.hasAttribute("data-netlify"))f.insertAdjacentHTML("beforeend",'<input class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">')});
 document.addEventListener("submit",e=>{const h=e.target.querySelector(".hp");if(h&&h.value){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.querySelectorAll("input:not([maxlength]),textarea").forEach(i=>i.maxLength=300);
-start().then(guard);
+start();
 </script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(console.warn);</script>
 </body></html>
