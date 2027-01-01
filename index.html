@@ -89,8 +89,7 @@ h2{font-size:clamp(1.4rem,4.5vw,2.1rem)}
 <div class="box" id="locked"><h3>Members only</h3><p>Sign in to see the reseller monthly fee and payment details, and to search resellers.</p><button type="button" class="go" id="unlock">Sign in or sign up</button></div>
 <div id="members" hidden><div class="box"><h3>Monthly membership (required)</h3><label>Region<select id="plan"></select></label><p class="big" id="fee"></p><p class="mute"><b>Verified Reseller</b> badge: application approved, ID checked and current month paid. Only DBP™ grants it.</p></div>
 <div class="box"><h3>Pay DBP™ directly</h3><div id="accounts"></div></div>
-<form class="box" id="proof"><h3>Submit payment proof</h3><label>Your reseller @username<input name="Username" required pattern="@?[A-Za-z0-9_.]{3,30}"></label><label>Sender name<input name="Sender" required></label><label>Paid by<select name="Method"><option>Bank account</option><option>Easypaisa</option><option>JazzCash</option><option>International transfer</option></select></label>
-<label>Shipment fees (Rs)<input name="ship" type="number" min="0" value="0"></label><label>Delivery charges (Rs)<input name="deliv" type="number" min="0" value="0"></label><label>Membership months<input name="months" type="number" min="0" max="12" value="1"></label><label>Goods being paid for (Rs), discount applies<input name="goods" type="number" min="0" value="0"></label>
+<form class="box" id="proof"><h3>Submit payment proof</h3><label>Your reseller @username<input name="Username" required pattern="@?[A-Za-z0-9_.]{3,30}"></label><label>Sender name<input name="Sender" required></label><label>Paid by<select name="Method"><option>Payoneer</option><option>Easypaisa</option><option>Bank account</option></select></label>
 <div id="sum" class="sum"></div><label>Transaction ID<input name="TID" required></label><label>Amount sent and currency<input name="Sent" required></label><label>Screenshot / reference note<input name="Note"></label><p class="mute">Attach the screenshot in the WhatsApp chat.</p><label class="check"><input type="checkbox" required> I checked the breakdown and account details</label><button class="go">Confirm payment proof</button><div id="proofout" role="status"></div></form>
 </div>
 <form class="box" id="apply"><h3>Apply</h3><label>Username wanted<input name="Username" required pattern="@?[A-Za-z0-9_.]{3,30}"></label><label>Full name<input name="Name" required></label><label>Phone<input name="Phone" type="tel" required></label><label>City<input name="City" required></label><label>Social media or store link<input name="Link"></label><label>How do you plan to sell?<textarea name="Plan" required></textarea></label><button class="go">Submit application</button><div id="applied" role="status"></div></form></section>
@@ -149,7 +148,7 @@ const OWNER_WHATSAPP="923263590625"; // your number: country code, no + or space
 // ===== CHAPTER 7 SETTINGS =====
 const DISCOUNT_PERCENT=5; // universal discount on products. 0 turns it off
 const SHIPMENT_FEE=0;     // rupees, added to each Pakistan order
-const ACCOUNTS={"Bank name":"","Account title":"","IBAN / Account #":"","Easypaisa number":"","JazzCash number":"","International transfer":""}; // fill between the quotes
+const ACCOUNTS={"Payoneer":"","Easypaisa":"","Bank account":""}; // type your details between the quotes
 const PLANS=[["Pakistan","Rs. 3,000"],["United Kingdom","£15"],["United States","$15"],["Europe","€20"],["UAE","100 AED"]];
 // Resellers: copy a line to add one. verified:true only after you have checked them.
 const RESELLERS=[
@@ -277,9 +276,7 @@ const accounts=()=>Object.entries(ACCOUNTS).map(([k,v])=>`<div class="row"><span
 $("accounts").innerHTML=accounts();
 $("plan").innerHTML=PLANS.map(p=>`<option>${p[0]}</option>`).join("");
 const fee=()=>PLANS[$("plan").selectedIndex][1];
-function sum(){const f=$("proof").elements,n=k=>Math.max(0,Number(f[k].value)||0);
-const d=Math.round(n("goods")*DISCOUNT_PERCENT/100), pk=n("ship")+n("deliv")+n("goods")-d+($("plan").selectedIndex?0:3000*n("months"));
-const lines=["Shipment fees: "+rs(n("ship")),"Delivery charges: "+rs(n("deliv")),"Membership: "+fee()+" x "+n("months"),"Goods: "+rs(n("goods")),"DBP discount "+DISCOUNT_PERCENT+"%: -"+rs(d),"Total in rupees: "+rs(pk)+($("plan").selectedIndex?" plus membership "+fee()+" x "+n("months"):"")];
+function sum(){const lines=["Shipment & Delivery fees: Depends on courier / reseller (or Confirmed on WhatsApp)"];
 $("sum").innerHTML=lines.map(esc).join("<br>");return lines}
 $("plan").onchange=()=>{$("fee").textContent=fee()+" / month";sum()};$("plan").onchange();$("proof").oninput=sum;
 $("proof").onsubmit=e=>{e.preventDefault();const t="DBP payment proof\n"+[...new FormData(e.target)].filter(([k])=>!["ship","deliv","months","goods"].includes(k)).map(([k,v])=>k+": "+v.slice(0,200)).join("\n")+"\n"+sum().join("\n");
