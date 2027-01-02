@@ -66,6 +66,7 @@ h2{font-size:clamp(1.4rem,4.5vw,2.1rem)}
 #filters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#filters button{padding:7px 13px;font-size:.9rem}
 .thumb{width:120px;height:120px;object-fit:cover;border-radius:12px;border:1px solid var(--acc);display:block;margin-bottom:10px}.badge{display:inline-block;border-radius:20px;padding:3px 12px;font-weight:600;color:#fff;background:#1d7a3e}.badge.out{background:#c81e2c}#pout .box{margin:14px 0}
 .avatar{width:96px;height:96px;border-radius:50%;border:2px dashed var(--acc);display:grid;place-items:center;font-size:2.4rem;color:var(--acc);overflow:hidden;cursor:pointer;margin:auto}.avatar img{width:100%;height:100%;object-fit:cover}.thumbs{display:flex;flex-wrap:wrap;gap:8px}.thumbs .thumb{width:72px;height:72px}#mine{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.seller{display:inline-block;border:1px solid var(--acc);color:var(--acc);border-radius:20px;padding:1px 10px;font-size:.8rem;font-weight:600}
 </style>
 <meta name="google-site-verification" content="QA70cU1v3vQY0eXnR_OQN87sXqu_18Gpafk3RtzhCYM" />
 <link rel="manifest" href="/manifest.webmanifest">
@@ -140,15 +141,18 @@ const ATTAR_IMAGE = document.getElementById("attarphoto").src;
 // stock: how many you have. Set it to 0 to show SOLD OUT to everyone.
 const HOODIE_IMAGES = [document.getElementById("hoodie1").src, document.getElementById("hoodie2").src];
 // images: list of photos (tap to switch). oldPrice: the crossed-out price before a discount.
+// brandType "ds" = Official DS brand: orders ALWAYS come to you.
+// brandType "reseller" + resellerWhatsApp:"92..." + resellerName:"Shop": orders go to that reseller.
+// No brandType = sold by DBP: orders come to you.
 const products = [
- {id:"pole", stock:1, name:"Polar", description:'"Polar" Made By DS', price:1000,
+ {id:"pole", brandType:"ds", stock:1, name:"Polar", description:'"Polar" Made By DS', price:1000,
   image:POLE_IMAGE,  // your photo (stored above this script); or paste "https://..." instead
   categories:"perfumes", label:"Perfume (Body Spray For Male)", options:["Standard"]},
- {id:"attars", stock:5, name:"5 Attars (bottles only)", description:"Concentrated perfume oil, bottle only", price:100,
+ {id:"attars", brandType:"ds", stock:5, name:"5 Attars (bottles only)", description:"Concentrated perfume oil, bottle only", price:100,
   image:ATTAR_IMAGE, categories:"perfumes", label:"Attar, 3 ml", options:["3 ml"]},
  {id:"hoodie", stock:1, name:"G wood", description:"High quality, introduced by DBP", oldPrice:2000, price:1500,
   image:HOODIE_IMAGES[0], images:HOODIE_IMAGES, categories:"clothes", label:"Clothes", options:["Standard"]},
- {id:"oudh", stock:1, name:"Classic Oudh", description:"Timeless royal essence, by DS", price:1000,
+ {id:"oudh", brandType:"ds", stock:1, name:"Classic Oudh", description:"Timeless royal essence, by DS", price:1000,
   image:OUDH_IMAGE, categories:"perfumes", label:"Perfume", options:["Standard"]},
  // To add more, remove the // at the start of a line and fill in your own details:
  // {id:"shirt1", name:"Item name",  description:"Short description", price:0, image:"", categories:"clothes", label:"Clothes", options:["S","M","L","XL"]},
@@ -204,14 +208,14 @@ CATS.forEach(([k,n])=>{const b=document.createElement("button");b.textContent=n;
 $("products").innerHTML="";
 products.forEach(p=>{if(f&&!p.categories.split(" ").includes(f))return;
 const d=document.createElement("div");d.className="box";
-d.innerHTML=`<button class="pic" aria-label="View ${esc(p.name)}">${pic(p)}</button><h3>${esc(p.name)}</h3><small>${esc(p.label||"")}</small><p class="mute">${esc(p.description)}</p><div class="row"><span>${price(p)}</span><button class="go">Add to Cart</button></div><button>View details</button>`;
+d.innerHTML=`<button class="pic" aria-label="View ${esc(p.name)}">${pic(p)}</button><h3>${esc(p.name)}</h3>${badgeFor(p)} <small>${esc(p.label||"")}</small><p class="mute">${esc(p.description)}</p><div class="row"><span>${price(p)}</span><button class="go">Add to Cart</button></div><button>View details</button>`;
 const b=d.querySelectorAll("button");b[0].onclick=b[2].onclick=()=>show(p);b[1].onclick=()=>add(p.id,p.options[0],1);gallery(d.querySelector(".pic"),p);if(left(p)<=0){d.querySelector(".pic").insertAdjacentHTML("beforeend",'<span class="soldout">SOLD OUT</span>');b[1].textContent="SOLD OUT";b[1].disabled=true}
 else if(p.stock!==undefined)d.querySelector(".row").insertAdjacentHTML("beforebegin",`<small>${left(p)} in stock</small>`);
 $("products").append(d)});
 if(!$("products").children.length)$("products").innerHTML="<p>Coming soon.</p>";
 }
 function show(p){
-$("detail").innerHTML=`<div class="pic">${pic(p)}</div><h2>${esc(p.name)}</h2><small>${esc(p.label||"")}</small><p>${esc(p.description)}</p><p>${price(p)}</p><label>Option<select id="opt">${p.options.map(o=>`<option>${esc(o)}</option>`).join("")}</select></label><label>Quantity<input id="qty" type="number" min="1" max="99" value="1"></label><div class="row"><button id="back">Close</button><button class="go" id="put">Add to Cart</button></div>`;
+$("detail").innerHTML=`<div class="pic">${pic(p)}</div><h2>${esc(p.name)}</h2>${badgeFor(p)} <small>${esc(p.label||"")}</small><p>${esc(p.description)}</p><p>${price(p)}</p><label>Option<select id="opt">${p.options.map(o=>`<option>${esc(o)}</option>`).join("")}</select></label><label>Quantity<input id="qty" type="number" min="1" max="99" value="1"></label><div class="row"><button id="back">Close</button><button class="go" id="put">Add to Cart</button></div>`;
 if(left(p)<=0){$("put").textContent="SOLD OUT";$("put").disabled=true}
 gallery($("detail").querySelector(".pic"),p);
 $("detail").showModal();$("back").onclick=()=>$("detail").close();
@@ -238,8 +242,12 @@ $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(inquiry());$
 $("inq").onsubmit=async e=>{e.preventDefault();
 try{await send("international",inquiry());e.target.reset();$("inqmsg").textContent="Inquiry received. We will message you on WhatsApp."}
 catch(x){$("inqmsg").innerHTML="<p>Send us your inquiry on WhatsApp to finish.</p>"+viaWA(inquiry())}};
+const digits=p=>String(p.resellerWhatsApp||"").replace(/\D/g,"");
+const theirs=p=>p.brandType==="reseller";
+const badgeFor=p=>`<span class="seller">${p.brandType==="ds"?"Official DS®":"Sold by "+esc(theirs(p)?p.resellerName||"Reseller":"DBP")}</span>`;
+const hasOwn=()=>cart.some(c=>!theirs(item(c.id))), hasTheirs=()=>cart.some(c=>theirs(item(c.id)));
 const disc=()=>Math.round(sub()*DISCOUNT_PERCENT/100);
-const total=()=>sub()-disc()+SHIPMENT_FEE+FEE;
+const total=()=>sub()-disc()+(hasOwn()?SHIPMENT_FEE+FEE:0);
 const sub=()=>cart.reduce((a,c)=>a+item(c.id).price*c.q,0);
 function draw(){
 save("cart",cart);$("count").textContent=cart.reduce((a,c)=>a+c.q,0);$("checkout").hidden=!cart.length||abroad;$("region").hidden=!cart.length;
@@ -247,7 +255,7 @@ $("items").innerHTML=cart.length?"":"<p>Your cart is empty. Close this and add a
 cart.forEach((c,n)=>{const d=document.createElement("div");d.className="row";
 d.innerHTML=`<span>${esc(item(c.id).name)} (${esc(c.o)})<br><small>${c.q} × ${rs(item(c.id).price)}</small></span><span><button aria-label="Remove one">−</button> <button aria-label="Add one">+</button></span>`;
 const b=d.querySelectorAll("button");b[0].onclick=()=>{if(!--c.q)cart.splice(n,1);draw()};b[1].onclick=()=>{if(inCart(c.id)<left(item(c.id))){c.q++;draw()}else toast("No more in stock")};$("items").append(d)});
-if(cart.length)$("items").insertAdjacentHTML("beforeend",`<p>Subtotal: ${rs(sub())}<br>${abroad?"Shipping: to be confirmed":`${DISCOUNT_PERCENT?`DBP™ discount (${DISCOUNT_PERCENT}%): −${rs(disc())}<br>`:""}Shipment fee: ${rs(SHIPMENT_FEE)}<br>Delivery: ${rs(FEE)}<br><b>Total: ${rs(total())}</b>`}</p>`);
+if(cart.length)$("items").insertAdjacentHTML("beforeend",`<p>Subtotal: ${rs(sub())}<br>${abroad?"Shipping: to be confirmed":`${DISCOUNT_PERCENT?`DBP™ discount (${DISCOUNT_PERCENT}%): −${rs(disc())}<br>`:""}${hasOwn()?`Shipment fee: ${rs(SHIPMENT_FEE)}<br>Delivery: ${rs(FEE)}<br>`:""}${hasTheirs()?"Reseller items: the reseller arranges delivery and courier charges, and you pay them directly. Do not send that money to DBP.<br>":""}<b>Total: ${rs(total())}</b>`}</p>`);
 }
 function status(o){return `<div class="box"><b>Order ${esc(o.id)}</b><div class="track">${STAGES.map((s,i)=>`<div class="${i<=o.stage?"on":""}">${s}</div>`).join("")}</div></div>`}
 $("open").onclick=()=>{$("done").innerHTML="";draw();$("drawer").showModal()};
@@ -256,16 +264,21 @@ $("pay").onchange=()=>$("payinfo").innerHTML=$("pay").selectedIndex?accounts():"
 $("checkout").onsubmit=async e=>{e.preventDefault();if(!cart.length)return;
 const f=Object.fromEntries(new FormData(e.target)), id="DB-"+Date.now().toString().slice(-6);
 const lines=cart.map(c=>`${item(c.id).name} (${c.o}) x ${c.q} = ${rs(item(c.id).price*c.q)}`);
-const text=["Order "+id,...lines,"Subtotal: "+rs(sub()),"Discount: -"+rs(disc()),"Shipment fee: "+rs(SHIPMENT_FEE),"Delivery: "+rs(FEE),"Total: "+rs(total()),...Object.entries(f).map(([k,v])=>k+": "+v)].join("\n");
+const text=["Order "+id,...lines,"Subtotal: "+rs(sub()),"Discount: -"+rs(disc()),...(hasOwn()?["Shipment fee: "+rs(SHIPMENT_FEE),"Delivery: "+rs(FEE)]:["Delivery: arranged by the reseller"]),"Total: "+rs(total()),...Object.entries(f).map(([k,v])=>k+": "+v)].join("\n");
 const btn=e.target.querySelector("button");btn.disabled=true;$("done").innerHTML="<p>Sending your order…</p>";
-const alertText=`New Order on DumbthB'sProd! Customer purchased ${cart.map(c=>`${item(c.id).name} x ${c.q}`).join(", ")} for Rs ${total().toLocaleString("en-PK")}. Name: ${f.Name}, Phone: ${f.Phone}, Address: ${f.Address}, City: ${f.City}.`+(f.Notes?` Notes: ${f.Notes}.`:"")+` Payment: ${f.Payment}.`;
-const link="https://wa.me/"+OWNER_WHATSAPP+"?text="+encodeURIComponent(alertText);
+// one WhatsApp order per destination: "" = DBP, otherwise the reseller's number
+const groups=new Map();
+cart.forEach(c=>{const p=item(c.id),to=theirs(p)?digits(p):"";if(!groups.has(to))groups.set(to,[]);groups.get(to).push(c)});
+const buttons=[...groups].map(([to,list])=>{const p=item(list[0].id),own=!to;
+const goods=list.reduce((a,c)=>a+item(c.id).price*c.q,0), sum=goods-Math.round(goods*DISCOUNT_PERCENT/100)+(own?SHIPMENT_FEE+FEE:0);
+const msg=`New Order on DumbthB'sProd! Order ${id}. Customer purchased ${list.map(c=>`${item(c.id).name} x ${c.q}`).join(", ")} for Rs ${sum.toLocaleString("en-PK")}${own?"":" plus your delivery charges"}. Name: ${f.Name}, Phone: ${f.Phone}, Address: ${f.Address}, City: ${f.City}.`+(f.Notes?` Notes: ${f.Notes}.`:"")+` Payment: ${own?f.Payment:"Cash on Delivery, arranged with reseller"}.`;
+return `<p><a class="btn go" target="_blank" rel="noopener" href="${esc("https://wa.me/"+(to||OWNER_WHATSAPP)+"?text="+encodeURIComponent(msg))}">Send order to ${own?"DBP":esc(p.resellerName||"the reseller")}</a></p>`}).join("");
 let sent=true;try{await send("order",text)}catch(x){sent=false}
 btn.disabled=false;if(sent){cart.forEach(c=>{const k=key(item(c.id));sold[k]=(sold[k]||0)+c.q});save("sold",sold)}
 orders.push({id,phone:f.Phone,stage:0});save("orders",orders);cart=[];e.target.reset();$("payinfo").textContent="";draw();
 filter(current);
 $("items").innerHTML="";
-$("done").innerHTML=(sent?"<h3>You've successfully purchased from DumbthB'sProd! Thank you for your order.</h3><p>Please also send us your order on WhatsApp.</p>":"<h3>One more step</h3><p>Your order has not reached us yet. Send it on WhatsApp to complete it.</p>")+`<a class="btn go" target="_blank" rel="noopener" href="${esc(link)}">Send order on WhatsApp</a><textarea rows="10" readonly aria-label="Order summary">${esc(text)}</textarea>${status(orders.at(-1))}`;
+$("done").innerHTML=`<h3>One more step</h3><p><b>${groups.size>1?"Tap every button below: each seller needs their own message.":"Send your order on WhatsApp to complete it."}</b></p>${buttons}<textarea rows="10" readonly aria-label="Order summary">${esc(text)}</textarea>${status(orders.at(-1))}`;
 $("drawer").scrollTop=0;
 };
 $("apply").onsubmit=async e=>{e.preventDefault();
@@ -289,8 +302,8 @@ async function start(){
 // Reseller products from the online database (does nothing until config.js is filled in)
 if(typeof SUPABASE_URL==="string"&&SUPABASE_URL){
 $("paid").hidden=true;$("shopwrap").hidden=true;$("paid").insertAdjacentHTML("beforebegin",'<p><a class="btn go" href="/reseller.html">Open reseller dashboard</a></p>');
-try{const r=await fetch(SUPABASE_URL+"/rest/v1/products?select=*,profiles(username)&hidden=is.false",{headers:{apikey:SUPABASE_KEY}});if(!r.ok)throw 0;
-(await r.json()).forEach(x=>{const who="@"+x.profiles.username;products.push({id:"r"+x.id,name:x.name+" ("+who+")",description:x.description,price:Math.round(x.price*(100-x.discount)/100),oldPrice:x.discount?x.price:0,image:x.images[0],images:x.images,categories:"",label:"Sold by "+who,options:["Standard"],stock:x.stock})})}
+try{const r=await fetch(SUPABASE_URL+"/rest/v1/products?select=*,profiles(username,whatsapp)&hidden=is.false",{headers:{apikey:SUPABASE_KEY}});if(!r.ok)throw 0;
+(await r.json()).forEach(x=>{const who="@"+x.profiles.username;products.push({id:"r"+x.id,name:x.name+" ("+who+")",description:x.description,price:Math.round(x.price*(100-x.discount)/100),oldPrice:x.discount?x.price:0,image:x.images[0],images:x.images,categories:"",label:"",brandType:x.brand_type,resellerName:who,resellerWhatsApp:x.profiles.whatsapp,options:["Standard"],stock:x.stock})})}
 catch(e){console.warn("Reseller products not loaded")}}
 if(SHEET_CSV_URL)try{
 const r=await fetch(SHEET_CSV_URL);if(!r.ok)throw 0;
@@ -300,6 +313,8 @@ const list=rows.map(x=>Object.fromEntries(head.map((h,i)=>[h.trim().toLowerCase(
 .map(p=>({...p,price:Number(p.price),description:p.description||"",categories:p.categories||"",options:(p.options||"Standard").split("|")}));
 if(list.length)products.splice(0,products.length,...list);
 }catch(e){console.warn("Sheet not loaded, using the built-in list")}
+// a reseller product without a valid number can't be ordered, so hide it
+products.splice(0,products.length,...products.filter(p=>!theirs(p)||digits(p).length>=10));
 cart=load("cart",[]).filter(c=>item(c.id));cart=cart.filter(c=>{c.q=Math.min(c.q,left(item(c.id)));return c.q>0});
 filter("");draw();
 }

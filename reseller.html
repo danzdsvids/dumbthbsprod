@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DBP™ Reseller Dashboard</title>
+<style>body{margin:0 auto;max-width:520px;padding:16px;background:#08090d;color:#f6f3ea;font:16px/1.5 system-ui,sans-serif}h1,h2{color:#e8bd5a}
+form,.box{background:#12141c;border:1px solid #2a2d39;border-radius:16px;padding:14px;margin:12px 0}
+input,textarea{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin:4px 0 10px;background:#08090d;color:inherit;border:1px solid #2a2d39;border-radius:8px}
+button{font:600 1rem system-ui;background:#e8bd5a;color:#130f04;border:0;border-radius:30px;padding:10px 16px;margin:4px 4px 4px 0}img{width:90px;border-radius:8px}a{color:#e8bd5a}</style></head><body>
+<a href="/">← Store</a><h1>Reseller Dashboard</h1><p id="msg" role="status"></p>
+<form id="auth"><label>Email<input id="email" type="email" required></label><label>Password<input id="pass" type="password" minlength="8" required></label><label>Username (only for sign up)<input id="uname" pattern="[a-z0-9_.]{3,30}" placeholder="small letters, numbers"></label><button value="in">Log in</button><button value="up">Create account</button></form>
+<div id="dash" hidden><p id="status"></p><button id="out">Log out</button>
+<form id="add"><h2>Add product</h2><label>Name<input name="name" required maxlength="80"></label><label>Price (Rs)<input name="price" type="number" min="1" required></label><label>Discount %<input name="discount" type="number" min="0" max="100" value="0" required></label><label>Description<textarea name="description" maxlength="800"></textarea></label><label>Stock<input name="stock" type="number" min="0" value="1" required></label><label>Photos (1 to 10)<input id="files" type="file" accept="image/*" multiple required></label><button>Publish</button></form>
+<h2>My products</h2><div id="list"></div></div>
+<script src="/config.js"></script>
+<script>
+const $=id=>document.getElementById(id), say=t=>$("msg").textContent=t;
+let me=null;
+try{me=JSON.parse(sessionStorage.getItem("dbp"))}catch(e){}
+async function api(path,opt={}){
+const r=await fetch(SUPABASE_URL+path,{...opt,headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+(me?me.access_token:SUPABASE_KEY),"Content-Type":"application/json",...opt.headers}});
+const d=await r.json().catch(()=>null);
+if(r.status===401&&me){logout();throw Error("Please log in again.")}
+if(!r.ok)throw Error((d&&(d.msg||d.message||d.error_description))||"Something went wrong.");return d}
+function logout(){me=null;sessionStorage.removeItem("dbp");$("dash").hidden=true;$("auth").hidden=false}
+async function load(){
+$("auth").hidden=true;$("dash").hidden=false;
+const [p]=await api("/rest/v1/profiles?id=eq."+me.user.id);
+const active=p&&!p.blocked&&p.paid_until&&p.paid_until>=new Date().toISOString().slice(0,10);
+$("status").textContent="@"+(p?p.username:"")+(active?" · active until "+p.paid_until+(p.whatsapp?" · orders go to +"+p.whatsapp:" · no WhatsApp number set yet, so your products are hidden. Ask DBP™."):" · not active yet. Pay the monthly fee and send DBP™ your proof.");
+$("add").hidden=!active;
+const rows=await api("/rest/v1/products?seller=eq."+me.user.id+"&order=id.desc");
+$("list").innerHTML="";
+rows.forEach(x=>{const d=document.createElement("div");d.className="box";
+const img=new Image();img.src=x.images[0];img.alt="";
+const h=document.createElement("p");h.textContent=x.name+" · Rs "+x.price+" · "+x.discount+"% off"+(x.stock?"":" · SOLD OUT")+(x.hidden?" · hidden by DBP™":"");
+const n=document.createElement("input");n.type="number";n.min=0;n.value=x.stock;n.setAttribute("aria-label","Stock");
+const btn=(t,f)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>run(async()=>{await f();await load()});return b};
+const url="/rest/v1/products?id=eq."+x.id, set=v=>api(url,{method:"PATCH",body:JSON.stringify({stock:v})});
+d.append(img,h,n,btn("Save stock",()=>set(Number(n.value))),btn("Sold out",()=>set(0)),btn("Remove",()=>api(url,{method:"DELETE"})));
+$("list").append(d)});
+}
+const run=async f=>{say("Please wait…");try{await f();if($("msg").textContent==="Please wait…")say("")}catch(e){say(e.message)}};
+const shrink=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onerror=no;i.onload=()=>{const k=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(ok,"image/jpeg",.8)};i.src=u});
+$("auth").onsubmit=e=>{e.preventDefault();const up=e.submitter.value==="up";run(async()=>{
+const body={email:$("email").value,password:$("pass").value};
+if(up){if(!$("uname").value)throw Error("Choose a username.");body.data={username:$("uname").value}}
+const d=await api(up?"/auth/v1/signup":"/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify(body)});
+if(!d.access_token){say("Account created. Confirm your email, then log in.");return}
+me=d;sessionStorage.setItem("dbp",JSON.stringify(d));await load()})};
+$("add").onsubmit=e=>{e.preventDefault();run(async()=>{
+const f=Object.fromEntries(new FormData(e.target)), images=[];
+for(const file of [...$("files").files].slice(0,10)){
+const path="photos/"+me.user.id+"/"+crypto.randomUUID()+".jpg";
+await api("/storage/v1/object/"+path,{method:"POST",body:await shrink(file),headers:{"Content-Type":"image/jpeg"}});
+images.push(SUPABASE_URL+"/storage/v1/object/public/"+path)}
+await api("/rest/v1/products",{method:"POST",body:JSON.stringify({name:f.name,price:+f.price,discount:+f.discount,description:f.description,stock:+f.stock,images})});
+e.target.reset();await load();say("Published.")})};
+$("out").onclick=logout;
+if(!SUPABASE_URL){say("Reseller accounts are not open yet.");$("auth").hidden=true}else if(me)run(load);
+</script></body></html>
